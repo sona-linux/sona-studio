@@ -74,6 +74,25 @@ GM_BY_ID = {s["id"]: s for s in GM_SETS}
 GM_BY_KEY = {s["key"]: s for s in GM_SETS}
 GM_DEFAULT = "generaluser"
 
+# The drum kits of the MuseScore General sound set: (MIDI program, name),
+# the percussion presets (bank 128) of MuseScore_General.sf2
+# (instrument-packs.nix) that are whole kits, in program order. A drum
+# track offers them when the set is here (sounds.py). The six marching
+# presets (56 to 59, 95, 96) are left out: each is one drum, not a kit,
+# and most of a beat's notes are silent on them.
+MUSESCORE_KIT_BANK = 128
+MUSESCORE_DRUM_KITS = (
+    (0, "Standard"), (1, "Standard 1"), (2, "Standard 2"), (3, "Standard 3"),
+    (4, "Standard 4"), (5, "Standard 5"), (6, "Standard 6"), (7, "Standard 7"),
+    (8, "Room"), (9, "Room 1"), (10, "Room 2"), (11, "Room 3"),
+    (12, "Room 4"), (13, "Room 5"), (14, "Room 6"), (15, "Room 7"),
+    (16, "Power"), (17, "Power 1"), (18, "Power 2"), (19, "Power 3"),
+    (24, "Electronic"), (25, "TR-808"),
+    (32, "Jazz"), (33, "Jazz 1"), (34, "Jazz 2"), (35, "Jazz 3"), (36, "Jazz 4"),
+    (40, "Brush"), (41, "Brush 1"), (42, "Brush 2"),
+    (48, "Orchestra kit"),
+)
+
 
 def package(pack):
     """The name a pack is installed by: sona add sona-studio-instruments-helm."""
@@ -178,8 +197,8 @@ def set_lines(plugins):
 
 
 def set_of(instrument):
-    """The sound set a track's Real instrument is played from, or None for
-    any other instrument."""
+    """The sound set a track's Real instrument or MuseScore drum kit is
+    played from, or None for any other instrument."""
     if not instrument or instrument.get("kind") != "plugin":
         return None
     return GM_BY_KEY.get(instrument.get("plugin"))
@@ -190,6 +209,14 @@ def gm_instrument(n, gm_set):
     name = "General MIDI Synth" + ("" if gm_set["id"] == GM_DEFAULT else f", {gm_set['name']}")
     return {"kind": "plugin", "plugin": gm_set["key"], "name": sounds.GM_NAMES[n], "plugin_name": name,
             "midi_program": n}
+
+
+def musescore_drum_kit(program, name):
+    """A drum kit of the MuseScore General sound set: its percussion
+    preset (bank 128), which the General MIDI Synth plays on any channel."""
+    s = GM_BY_ID["musescore"]
+    return {"kind": "plugin", "plugin": s["key"], "name": name, "plugin_name": f"General MIDI Synth, {s['name']}",
+            "midi_bank": MUSESCORE_KIT_BANK, "midi_program": program}
 
 
 def set_here(gm_set, environ=None):
@@ -215,7 +242,13 @@ def missing_sets_words(song, environ=None):
     if not gone:
         return None
     names = " and ".join(s["name"] for s in gone)
-    return (f"This song's Real instruments use the sound set {names}, which is not on this computer, so they "
+    kinds = set()
+    for t in song.tracks:
+        if set_of(t.get("instrument")) in gone:
+            kinds.add("kits" if (t.get("instrument") or {}).get("midi_bank") == MUSESCORE_KIT_BANK else "real")
+    who = "drum kits" if kinds == {"kits"} else ("Real instruments and drum kits" if "kits" in kinds
+                                                 else "Real instruments")
+    return (f"This song's {who} use the sound set {names}, which is not on this computer, so they "
             "play GeneralUser GS. Get it in the Sounds window (O), under Get more instruments. "
             "Nothing is lost when the song is saved.")
 
@@ -253,8 +286,11 @@ def found_words(pack, new):
                 "under Real instruments' sound set.")
     if pack.get("gm"):
         s = GM_BY_ID[pack["gm"]]
-        return (f"{pack['title']} is installed. To hear Real instruments from it, choose it in the Sounds "
-                f"window, under Real instruments' sound set. It is {s['name']}.")
+        words = (f"{pack['title']} is installed. To hear Real instruments from it, choose it in the Sounds "
+                 f"window, under Real instruments' sound set. It is {s['name']}.")
+        if pack["gm"] == "musescore":
+            words += f" Its {len(MUSESCORE_DRUM_KITS)} drum kits are in Drum kits on drum tracks."
+        return words
     names = [plain_name(p) for p in new]
     some = ", ".join(names[:6]) + (", and more" if len(names) > 6 else "")
     n = len(new)
