@@ -688,6 +688,11 @@ def kinds(track_sound, plugins, surge_patches, user_folder=None, sampled=None, g
             if s.get("drums"):
                 kind = ", recorded drums, played by DrumGizmo" if s.get("drumgizmo") else ", sampled"
                 kit_lines.append({"label": s["name"] + kind, "instrument": samples.instrument(s)})
+        from . import instrumentpacks
+        if has_plugin(plugins, instrumentpacks.GM_BY_ID["musescore"]["key"]):
+            for program, name in instrumentpacks.MUSESCORE_DRUM_KITS:
+                kit_lines.append({"label": f"{name}, MuseScore General drums",
+                                  "instrument": instrumentpacks.musescore_drum_kit(program, name)})
         geonkick_kits, geonkick_kicks = ([], [])
         if has_plugin(plugins, kits.GEONKICK):
             geonkick_kits, geonkick_kicks = kits.geonkick_sounds()
