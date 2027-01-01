@@ -9,8 +9,9 @@ seconds and milliseconds.
     sona-sound-editor [FILE]
 
 Keys:
-    F10, or Alt alone   the menu bar: File, Edit, Go, Play, Effects, Help.
-                        Every command is in it, with its key
+    F10                 the menu bar: File, Edit, Go, Play, Effects, Help.
+                        Every command is in it, with its key. Alt, pressed
+                        and let go by itself, opens it too
     Alt+F, Alt+E, Alt+G, Alt+P, Alt+C, Alt+H  open File, Edit, Go, Play,
                         Effects, Help
     Alt+S, Alt+A        go to the sound, to Messages (Tab moves between them)
